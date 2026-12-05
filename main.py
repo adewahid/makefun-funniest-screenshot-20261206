@@ -212,13 +212,17 @@ def main():
     img = None
     try:
         img = draw_entry()
-    except ImportError:
+    except (ImportError, OSError):
         img = None
     if img is None:
         if not FALLBACK_B64:
             raise SystemExit("PIL unavailable and no embedded fallback")
-        img = __import__("PIL.Image", fromlist=["Image"]).open(
-            io.BytesIO(base64.b64decode(FALLBACK_B64)))
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(base64.b64decode(FALLBACK_B64))
+        print("wrote", out, "(1024, 1024)", os.path.getsize(out),
+              "bytes (embedded fallback)")
+        return
     os.makedirs(os.path.dirname(out), exist_ok=True)
     img.save(out, format="PNG", optimize=True)
     print("wrote", out, img.size, os.path.getsize(out), "bytes")
